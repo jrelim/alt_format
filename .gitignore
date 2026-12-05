@@ -1,0 +1,7 @@
+# Build output
+/conv
+/main
+*.exe
+
+# Conversion results from manual testing
+/testoutput/
