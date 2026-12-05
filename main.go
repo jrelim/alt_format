@@ -21,18 +21,9 @@ func main() {
 		fmt.Fprint(os.Stderr, "usage: conv <input> <output>")
 		os.Exit(1)
 	}
-	var argSize int = len(os.Args)
-	var flags = make([]string, argSize)
 
-	flags[0] = os.Args[1]
-	flags[1] = os.Args[2]
-	for i := 3; i < argSize; i++ {
-		flags =	append(flags, os.Args[i])
-	}
-	// fmt.Println(flags)
-
-	in, out := flags[0], flags[1]		// input and output paths
-	flags = flags[2:]
+	in, out := os.Args[1], os.Args[2]		// input and output paths
+	//extra := os.Args[3:]
 
 	ext := strings.ToLower((filepath.Ext(out)))
 	tool, ok := tools[ext]		// get proper tooling piece
