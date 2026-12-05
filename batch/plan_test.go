@@ -181,3 +181,27 @@ func TestMatch(t *testing.T) {
 }
 
 func segs(s string) []string { return strings.Split(s, "/") }
+
+func TestFiles(t *testing.T) {
+	dir := t.TempDir()
+	for _, f := range []string{"a.png", "b.jpg", "sub/c.png", ".hidden.png"} {
+		p := filepath.Join(dir, f)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := Files([]string{dir, filepath.Join(dir, "*.png")}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("got %v, want a.png and b.jpg once each", got)
+	}
+	got, err = Files([]string{dir}, true)
+	if err != nil || len(got) != 3 {
+		t.Fatalf("recursive: got %v, %v; want 3 files", got, err)
+	}
+}

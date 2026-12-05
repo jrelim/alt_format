@@ -304,3 +304,28 @@ func hasMeta(s string) bool { return strings.ContainsAny(s, "*?[") }
 // hidden reports dotfiles, which also covers the .conv-* temp files that
 // convert writes while a job is running.
 func hidden(name string) bool { return strings.HasPrefix(name, ".") && name != "." && name != ".." }
+
+// Files expands inputs (files, folders and patterns, as in Spec) into the
+// files they name, without choosing a target format. A UI uses it to see
+// which formats a selection could be converted to before calling Plan.
+func Files(inputs []string, recursive bool) ([]string, error) {
+	var files []string
+	seen := map[string]bool{}
+	for _, in := range inputs {
+		paths, _, err := expand(in, recursive)
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range paths {
+			abs, err := filepath.Abs(p)
+			if err != nil {
+				return nil, err
+			}
+			if !seen[abs] {
+				seen[abs] = true
+				files = append(files, p)
+			}
+		}
+	}
+	return files, nil
+}

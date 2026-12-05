@@ -15,6 +15,7 @@ import (
 
 	"conv/batch"
 	"conv/convert"
+	"conv/tui"
 )
 
 func main() {
@@ -26,8 +27,11 @@ func main() {
 	workers := flag.Int("j", 0, "batch mode: conversions to run at once (default: one per CPU)")
 	dryRun := flag.Bool("n", false, "batch mode: show what would be converted, and convert nothing")
 	failFast := flag.Bool("fail-fast", false, "batch mode: stop at the first failure")
+	ui := flag.Bool("ui", false, "open the interactive interface, with any inputs and flags filled in")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "usage: conv [-f] <input> <output>")
+		fmt.Fprintln(os.Stderr, "usage: conv                 (in a terminal: opens the interactive interface)")
+		fmt.Fprintln(os.Stderr, "       conv -ui [-to <format>] [flags] [<file|folder|pattern>...]")
+		fmt.Fprintln(os.Stderr, "       conv [-f] <input> <output>")
 		fmt.Fprintln(os.Stderr, "       conv -to <format> [-r] [-o dir] [-j n] [-n] [-f] <file|folder|pattern>...")
 		fmt.Fprintln(os.Stderr, "       conv -formats")
 		fmt.Fprintln(os.Stderr, "\nQuote patterns so conv expands them, which also enables ** for any depth:")
@@ -46,6 +50,21 @@ func main() {
 	// Ctrl-C stops the external tools instead of leaving them running.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
+
+	if *ui || (flag.NFlag() == 0 && flag.NArg() == 0 && isTerminal(os.Stdin) && isTerminal(os.Stdout)) {
+		res, err := tui.Run(ctx, reg, tui.Config{
+			Inputs: flag.Args(), To: *to, Recursive: *recursive, OutDir: *outDir,
+			Workers: *workers, Overwrite: *force, FailFast: *failFast,
+		})
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "conv:", err)
+			os.Exit(1)
+		}
+		if res.Failed {
+			os.Exit(1)
+		}
+		return
+	}
 
 	if *to != "" {
 		if flag.NArg() == 0 {
@@ -153,4 +172,11 @@ func printFormats(reg *convert.Registry) {
 	for _, f := range reg.Formats() {
 		fmt.Printf("%s\n  from: %s\n  to:   %s\n", f.Name, strings.Join(f.In, " "), strings.Join(f.Out, " "))
 	}
+}
+
+// isTerminal reports whether f is an interactive terminal rather than a
+// pipe or file, so a bare `conv` in a script still prints usage.
+func isTerminal(f *os.File) bool {
+	info, err := f.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
