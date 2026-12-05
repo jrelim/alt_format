@@ -17,6 +17,18 @@ var tools = map[string]string{
 }
 
 func main() {
+	var argSize int = len(os.Args)
+	var flags = make([]string, argSize)
+
+	flags[0] = os.Args[0]
+	flags[1] = os.Args[1]
+	for i := 3; i < argSize; i++ {
+		flags =	append(flags, os.Args[i])
+	}
+	fmt.Println(flags)
+
+	return
+
 	if len(os.Args) != 3 {
 		fmt.Println(os.Stderr, "usage: conv <input> <output>")
 		os.Exit(1)
